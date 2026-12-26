@@ -1,0 +1,102 @@
+{
+  "name": "[Automaziot AI] Hebrew SIP Voice AI Call-Center Summary & Warm Handoff",
+  "nodes": [
+    {
+      "id": "node-1",
+      "name": "Voice Agent Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "path": "hebrew-voice-handoff",
+        "httpMethod": "POST"
+      }
+    },
+    {
+      "id": "node-2",
+      "name": "Structured Call Summary",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1,
+      "position": [
+        220,
+        240
+      ],
+      "parameters": {
+        "text": "Summarize Hebrew call transcript into intent, caller_phone, urgency, next_action"
+      }
+    },
+    {
+      "id": "node-3",
+      "name": "Upsert CRM Ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        440,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.CRM_API_URL}}/tickets"
+      }
+    },
+    {
+      "id": "node-4",
+      "name": "Send Caller WhatsApp Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        660,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/{{$env.META_PHONE_ID}}/messages"
+      }
+    }
+  ],
+  "connections": {
+    "Voice Agent Webhook": {
+      "main": [
+        [
+          {
+            "node": "Structured Call Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Call Summary": {
+      "main": [
+        [
+          {
+            "node": "Upsert CRM Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert CRM Ticket": {
+      "main": [
+        [
+          {
+            "node": "Send Caller WhatsApp Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "author": "Automaziot AI (https://automaziot.ai)"
+  }
+}

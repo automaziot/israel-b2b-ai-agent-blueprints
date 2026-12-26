@@ -1,0 +1,102 @@
+{
+  "name": "[Automaziot AI] monday.com GraphQL + WhatsApp AI Lead Sync & Booking",
+  "nodes": [
+    {
+      "id": "node-1",
+      "name": "WhatsApp Inbound",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "path": "monday-wa-leads",
+        "httpMethod": "POST"
+      }
+    },
+    {
+      "id": "node-2",
+      "name": "monday.com GraphQL Upsert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        220,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.monday.com/v2"
+      }
+    },
+    {
+      "id": "node-3",
+      "name": "AI Lead Agent + Calendar Check",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1,
+      "position": [
+        440,
+        240
+      ],
+      "parameters": {
+        "text": "Qualify lead in Hebrew, offer available calendar slots, never invent prices."
+      }
+    },
+    {
+      "id": "node-4",
+      "name": "Post Update to monday Item",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        660,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.monday.com/v2"
+      }
+    }
+  ],
+  "connections": {
+    "WhatsApp Inbound": {
+      "main": [
+        [
+          {
+            "node": "monday.com GraphQL Upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "monday.com GraphQL Upsert": {
+      "main": [
+        [
+          {
+            "node": "AI Lead Agent + Calendar Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Lead Agent + Calendar Check": {
+      "main": [
+        [
+          {
+            "node": "Post Update to monday Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "author": "Automaziot AI (https://automaziot.ai)"
+  }
+}

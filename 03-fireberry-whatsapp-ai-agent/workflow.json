@@ -1,0 +1,136 @@
+{
+  "name": "[Automaziot AI] Fireberry CRM + Official WhatsApp Business API AI Agent",
+  "nodes": [
+    {
+      "id": "node-1",
+      "name": "Meta Cloud Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "path": "fireberry-wa-inbound",
+        "httpMethod": "POST"
+      }
+    },
+    {
+      "id": "node-2",
+      "name": "Fireberry Query Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        220,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.fireberry.com/api/query",
+        "headers": {
+          "tokenid": "={{$env.FIREBERRY_TOKEN_ID}}"
+        }
+      }
+    },
+    {
+      "id": "node-3",
+      "name": "AI Qualification Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1,
+      "position": [
+        440,
+        240
+      ],
+      "parameters": {
+        "text": "Qualify inbound Hebrew inquiry, log summary, escalate unclear cases to a human rep."
+      }
+    },
+    {
+      "id": "node-4",
+      "name": "Check 24h Meta Window",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        660,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.within24h}}",
+              "value2": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "node-5",
+      "name": "Log Stream & Create Task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        880,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.fireberry.com/api/record/task"
+      }
+    }
+  ],
+  "connections": {
+    "Meta Cloud Webhook": {
+      "main": [
+        [
+          {
+            "node": "Fireberry Query Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fireberry Query Contact": {
+      "main": [
+        [
+          {
+            "node": "AI Qualification Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Qualification Agent": {
+      "main": [
+        [
+          {
+            "node": "Check 24h Meta Window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check 24h Meta Window": {
+      "main": [
+        [
+          {
+            "node": "Log Stream & Create Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "author": "Automaziot AI (https://automaziot.ai)"
+  }
+}

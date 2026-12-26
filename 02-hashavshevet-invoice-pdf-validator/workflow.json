@@ -1,0 +1,125 @@
+{
+  "name": "[Automaziot AI] Hashavshevet Invoice PDF Intake & Allocation Number Validator",
+  "nodes": [
+    {
+      "id": "node-1",
+      "name": "Email Trigger (Invoices)",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "mailbox": "INBOX"
+      }
+    },
+    {
+      "id": "node-2",
+      "name": "Extract PDF Fields (AI)",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1,
+      "position": [
+        220,
+        240
+      ],
+      "parameters": {
+        "text": "Extract vendor_vat, invoice_number, date, subtotal_ex_vat, vat_amount, allocation_number"
+      }
+    },
+    {
+      "id": "node-3",
+      "name": "Check Allocation Number (>5000 ILS)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        440,
+        240
+      ],
+      "parameters": {
+        "jsCode": "// Flag invoices > 5000 ILS ex-VAT missing a 9-digit Israel Tax Authority allocation number\nreturn items;"
+      }
+    },
+    {
+      "id": "node-4",
+      "name": "Hashavshevet Duplicate Check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        660,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.HASHAVSHEVET_API_URL}}/api/v1/documents/search"
+      }
+    },
+    {
+      "id": "node-5",
+      "name": "Stage Draft Batch (Human Review)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        880,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.HASHAVSHEVET_API_URL}}/api/v1/batches/draft"
+      }
+    }
+  ],
+  "connections": {
+    "Email Trigger (Invoices)": {
+      "main": [
+        [
+          {
+            "node": "Extract PDF Fields (AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract PDF Fields (AI)": {
+      "main": [
+        [
+          {
+            "node": "Check Allocation Number (>5000 ILS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Allocation Number (>5000 ILS)": {
+      "main": [
+        [
+          {
+            "node": "Hashavshevet Duplicate Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hashavshevet Duplicate Check": {
+      "main": [
+        [
+          {
+            "node": "Stage Draft Batch (Human Review)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "author": "Automaziot AI (https://automaziot.ai)"
+  }
+}

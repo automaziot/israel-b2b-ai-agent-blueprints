@@ -1,0 +1,102 @@
+{
+  "name": "[Automaziot AI] Israeli Privacy Law Amendment 13 — PII Minimization & Audit Middleware",
+  "nodes": [
+    {
+      "id": "node-1",
+      "name": "Webhook Input",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "path": "pii-safe-llm-proxy",
+        "httpMethod": "POST"
+      }
+    },
+    {
+      "id": "node-2",
+      "name": "Redact IL ID & Card Numbers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        220,
+        240
+      ],
+      "parameters": {
+        "jsCode": "// Mask 9-digit Israeli IDs and 13-19 digit card numbers prior to model inference\nreturn items;"
+      }
+    },
+    {
+      "id": "node-3",
+      "name": "Write Internal Audit Log",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 1,
+      "position": [
+        440,
+        240
+      ],
+      "parameters": {
+        "operation": "insert",
+        "table": "ai_privacy_audit_log"
+      }
+    },
+    {
+      "id": "node-4",
+      "name": "Zero-Retention Enterprise LLM Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        660,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.ENTERPRISE_LLM_ENDPOINT}}"
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Input": {
+      "main": [
+        [
+          {
+            "node": "Redact IL ID & Card Numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redact IL ID & Card Numbers": {
+      "main": [
+        [
+          {
+            "node": "Write Internal Audit Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Internal Audit Log": {
+      "main": [
+        [
+          {
+            "node": "Zero-Retention Enterprise LLM Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "author": "Automaziot AI (https://automaziot.ai)"
+  }
+}

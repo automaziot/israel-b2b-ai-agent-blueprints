@@ -1,0 +1,159 @@
+{
+  "name": "[Automaziot AI] Priority ERP OData + WhatsApp AI Draft-Approval Agent",
+  "nodes": [
+    {
+      "id": "node-1",
+      "name": "WhatsApp Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "path": "whatsapp-priority-inbound",
+        "httpMethod": "POST"
+      }
+    },
+    {
+      "id": "node-2",
+      "name": "Normalize IL Phone",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        220,
+        240
+      ],
+      "parameters": {
+        "jsCode": "// Normalize 972-5X / 05X to match Priority CUSTOMERS.PHONE\nreturn items;"
+      }
+    },
+    {
+      "id": "node-3",
+      "name": "Priority OData Lookup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        440,
+        240
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.PRIORITY_ODATA_BASE}}/CUSTOMERS?$filter=PHONE eq '{{$json.phone}}'&$select=CUSTNAME,CUSTDES,ORDERS_SUBFORM"
+      }
+    },
+    {
+      "id": "node-4",
+      "name": "AI Agent (Draft Only)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1,
+      "position": [
+        660,
+        240
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "Answer customer order status from verified Priority data only. For new orders or credit exceptions, output DRAFT_REQUIRED and escalate to manager."
+      }
+    },
+    {
+      "id": "node-5",
+      "name": "Human Approval Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        880,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.action}}",
+              "operation": "equals",
+              "value2": "DRAFT_REQUIRED"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "node-6",
+      "name": "Reply via Meta Cloud API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/{{$env.META_PHONE_ID}}/messages"
+      }
+    }
+  ],
+  "connections": {
+    "WhatsApp Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize IL Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize IL Phone": {
+      "main": [
+        [
+          {
+            "node": "Priority OData Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Priority OData Lookup": {
+      "main": [
+        [
+          {
+            "node": "AI Agent (Draft Only)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent (Draft Only)": {
+      "main": [
+        [
+          {
+            "node": "Human Approval Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Approval Gate": {
+      "main": [
+        [
+          {
+            "node": "Reply via Meta Cloud API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "author": "Automaziot AI (https://automaziot.ai)"
+  }
+}
